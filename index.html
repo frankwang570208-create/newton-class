@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牛頓預測賽 老師大屏</title>
+<meta name="claude:search" content="國中理化牛頓三大運動定律、摩擦力與圓周運動的大屏分組課堂遊戲。各組先預測、同時舉牌，老師點入答案後播放模擬動畫揭曉，並請輪到的座號說明理由。米色紙感畫面，左側是實驗動畫與各組計分，右側是題目。Newton's laws classroom prediction quiz with physics animations.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--paper:#F6F1E3;--card:#FFFCF3;--ink:#1D2B36;--soft:#55616A;--line:#D9CFB6;--main:#175676;--pale:#DCE9EC;--hot:#C93A22;--ok:#1E7048;--okbg:#DDEEDD}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(14px,min(1.28vw,2.25vh),28px)}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font:500 1rem/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--line);background:var(--card);border-radius:.6rem;min-height:44px;padding:.3rem .8rem}
+button:hover{border-color:var(--main)}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.go{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:900;font-size:1.3rem;min-height:3.4rem;width:100%}
+.go:hover{background:#a92d18;border-color:#a92d18}
+h1,h2,p{margin:0}
+#app{height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+header{display:flex;align-items:center;gap:1rem;background:var(--main);color:#fff;padding:.35rem 1rem}
+header h1{font-size:1.35rem;font-weight:900;white-space:nowrap}
+#prog{display:flex;gap:.9rem;margin-left:auto;font-size:.95rem}
+#prog span{display:flex;align-items:center;gap:.3rem;white-space:nowrap}
+#prog i{flex:none;width:.8rem;height:.8rem;border-radius:50%;border:2px solid #fff}
+#prog i.d{background:#fff}#prog i.n{background:#FFC94D;border-color:#FFC94D;transform:scale(1.3)}
+header button{background:transparent;color:#fff;border-color:#ffffff80}
+main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3.6fr);min-height:0}
+#left{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#stage{position:relative;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ctl{position:absolute;right:.7rem;top:.7rem;display:flex;gap:.5rem}
+#teams{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.5rem;padding:.6rem}
+.team{background:var(--card);border:2px solid var(--line);border-radius:.7rem;padding:.4rem .5rem}
+.team.turn{border-color:var(--hot)}
+.team .h{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;white-space:nowrap}
+.team b{font-size:1.75rem;line-height:1.15;font-weight:900}
+.team small{font-size:.9rem;color:var(--soft)}
+.team .up{color:var(--ok);font-weight:900}.team .dn{color:var(--hot);font-weight:900}
+.abc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.25rem 0}
+.abc button{padding:0;font-weight:900;font-size:1.2rem}
+.sure{width:100%;padding:0;font-size:.95rem}
+#right{background:var(--card);border-left:2px solid var(--line);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+#body{overflow-y:auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.75rem}
+#foot{padding:.7rem 1.1rem 1rem;display:grid;gap:.45rem}
+.law{color:var(--main);font-weight:900}
+h2{font-size:1.5rem;line-height:1.4;font-weight:900}
+.opt{display:grid;grid-template-columns:2.3rem minmax(0,1fr);gap:.6rem;align-items:center;border:2px solid var(--line);border-radius:.7rem;padding:.5rem .6rem;font-size:1.15rem;line-height:1.4}
+.opt>b{background:var(--main);color:#fff;border-radius:.5rem;height:2.3rem;display:grid;place-items:center;font-size:1.25rem}
+.opt.yes{background:var(--okbg);border-color:var(--ok)}.opt.yes>b{background:var(--ok)}
+.opt.no{color:var(--soft)}.opt.no>b{background:#7d868c}
+.opt em{display:block;font-style:normal;font-size:.9rem;font-weight:700}
+.time{display:flex;align-items:center;gap:.8rem}
+.time output{font-size:2.6rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;min-width:3.3rem}
+.why{background:var(--pale);border-radius:.7rem;padding:.7rem .8rem;font-size:1.1rem}
+.trap{font-size:1rem}
+#right.REVEAL #body{gap:.5rem;padding-block:.7rem .3rem}.REVEAL h2{font-size:1.15rem}.REVEAL .opt{padding:.25rem .5rem;font-size:1rem;grid-template-columns:1.8rem minmax(0,1fr)}.REVEAL .opt>b{height:1.8rem;font-size:1rem}.REVEAL .opt>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .6rem;align-items:baseline}.REVEAL .opt em{font-size:.875rem}#right.SETUP #body{gap:.25rem;padding-top:.6rem}#right.SETUP #foot{padding-top:.3rem;gap:.25rem}.SETUP .set{padding-bottom:.3rem}.SETUP .set button{min-height:44px}#teams:empty{display:none}.REVEAL .why{font-size:1.02rem;padding:.5rem .7rem}.REVEAL .trap{font-size:.95rem}.myth{display:block;color:var(--hot)}.go{min-height:3rem}
+.say{border-top:2px solid var(--line);padding-top:.7rem;display:grid;gap:.4rem}
+.say div,.row{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.set{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.set>div{display:flex;align-items:center;gap:.4rem}.set output{min-width:2.6rem;text-align:center;font-weight:900;font-size:1.2rem}
+.set button{min-width:44px}
+.lite{border:0;background:none;color:var(--main);text-decoration:underline;font-size:.95rem}
+ol{margin:0;padding-left:1.4rem}
+dialog{border:0;border-radius:1rem;background:var(--card);color:var(--ink);padding:1.3rem;width:min(40rem,92vw);max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#1d2b3699}
+dialog h2{margin-bottom:.7rem}dialog section{display:grid;gap:.5rem;margin-bottom:1rem}
+.jump{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:.4rem}
+#toast{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;font-size:1.5rem;font-weight:900;border-radius:1rem;padding:.9rem 1.6rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+#end{overflow:auto;padding:1.4rem;display:grid;gap:1rem;align-content:start;background:var(--paper);height:100%}
+#end h2{font-size:2.3rem}
+.bar{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 5rem;gap:.7rem;align-items:center;font-size:1.15rem}
+.bar i{display:block;height:1.9rem;border-radius:.4rem;background:var(--main);min-width:4px}.bar.win i{background:var(--hot)}
+#lobby{position:absolute;inset:0;background:var(--paper);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:center;padding:2rem;font-size:1.3rem}
+#qr svg{width:100%;height:auto;max-height:70vh;display:block;border-radius:1rem}#lu{font-weight:900;overflow-wrap:anywhere}#lp{font-size:4.6rem;font-weight:900;line-height:1.1;letter-spacing:.06em;color:var(--hot)}
+#lt{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1rem;font-size:1.05rem}#lt span{border:2px solid var(--line);border-radius:.6rem;padding:.35rem .6rem;color:var(--soft)}#lt .in{background:var(--okbg);border-color:var(--ok);color:var(--ink);font-weight:900}
+input{font:inherit;color:inherit;width:100%;min-height:44px;border:2px solid var(--line);border-radius:.6rem;background:#fff;padding:.3rem .7rem}
+@media(max-width:860px){
+ html{font-size:16px}html,body{height:auto}body{overflow:auto;overflow-x:clip}
+ #app{height:auto;display:block}main,#left,#right{display:block}
+ #stage{aspect-ratio:5/4}#ctl{top:auto;bottom:.4rem}#teams{grid-template-columns:repeat(2,minmax(0,1fr))}
+ header{flex-wrap:wrap;gap:.4rem .8rem;padding:.5rem 1rem}#prog{order:3;width:100%;margin:0;flex-wrap:wrap;gap:.1rem 1rem;font-size:.875rem}#prog i{width:.65rem;height:.65rem}
+ header button{margin-left:auto}#right{border:0}#end{height:auto}.bar{grid-template-columns:5.5rem minmax(0,1fr) 4rem}
+}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style></head><body>
+<div id="app"><header><h1>牛頓預測賽</h1><div id="prog"></div><button id="menuBtn">選單</button></header>
+<main><div id="left"><div id="stage"><canvas id="cv" role="img" aria-label="實驗情境動畫"></canvas><div id="ctl"></div></div><div id="teams"></div></div>
+<div id="right"><div id="body"></div><div id="foot"></div></div></main></div>
+<dialog id="menu"></dialog><div id="toast" role="status"></div>
+
+<script>
+/* ========== CONFIG：老師要改題目、分數、預設值，改這一段就好 ========== */
+const CONFIG={
+  VERSION:'1',
+  DEFAULT:{teams:4,size:6,start:1,secs:45,per:2,sets:[1,2,3,4]},
+  MIN_PER_Q:3,                              // 估計每題幾分鐘
+  SCORE:{right:2,sureRight:3,sureWrong:-1}, // 答對、有把握答對、有把握答錯
+  // 每個主題對準一個迷思。myth 只在揭曉後才出現，避免先洩漏答案；name 是中性名稱
+  SETS:{
+   1:{name:'運動與力',myth:'物體要持續受力才會一直動'},
+   2:{name:'摩擦力',myth:'摩擦力和接觸面積有關'},
+   3:{name:'作用與反作用',myth:'作用力和反作用力會互相抵消'},
+   4:{name:'圓周運動',myth:'圓周運動和牛頓定律無關'},
+   5:{name:'延伸題',myth:''}
+  },
+  LAWS:{1:'第一定律',2:'第二定律',3:'第三定律'},
+  // set 是主題，law 是用到的定律；scene 對應下方 SCENES；ans 是正解位置 0=A 1=B 2=C；trap 是選錯時的提醒（正解留空）
+  QUESTIONS:[
+   {id:'ship',set:1,law:1,scene:'ship',name:'關掉引擎的太空船',q:'太空船在遠離星球的太空中飛行，引擎突然關掉。之後它會怎樣？',
+    opt:['慢慢停下來','立刻停下來','維持當時的速度直線前進'],ans:2,
+    why:'沒有外力，速度就不會改變。維持運動不需要力，改變運動才需要力。',
+    trap:['地面上的東西會慢慢停，是因為有摩擦力。太空中幾乎沒有阻力。','要立刻停下來，需要很大的反向力。這裡沒有任何力推它。','']},
+   {id:'box',set:1,law:2,scene:'box',name:'等速推箱子',q:'在水平地面上水平推箱子，箱子正以等速直線前進。推力和摩擦力哪個大？',
+    opt:['推力大於摩擦力','推力等於摩擦力','推力小於摩擦力'],ans:1,
+    why:'等速直線運動時加速度是 0，合力也是 0，所以推力和摩擦力大小相等。',
+    trap:['推力如果比較大，箱子會愈來愈快，不會是等速。','','推力如果比較小，箱子會愈來愈慢。']},
+   {id:'fan',set:1,law:2,scene:'fan',name:'向右跑、力向左',q:'小車正向右滑行，從現在起受到固定向左的合力。接下來它會怎麼運動？',
+    opt:['立刻改成向左走','一直向右，只是比較慢','先向右減速，停一瞬間，再向左加速'],ans:2,
+    why:'力決定速度怎麼改變，不是直接決定往哪裡走。停下的那一瞬間，合力仍然向左。',
+    trap:['速度要一點一點改變，不會瞬間反向。','合力一直向左，速度會繼續改變，減到 0 之後就會反向。','']},
+   {id:'slide',set:2,law:1,scene:'slide',name:'平放與側放的木塊',q:'兩塊相同的木塊，一塊平放、一塊側放，各用彈簧秤在同一張桌面上等速拉動。各面粗糙程度相同，哪一塊受到的摩擦力較大？',
+    opt:['一樣大','平放較大，因為接觸面積大','側放較大，因為壓得比較集中'],ans:0,
+    why:'等速時合力是 0，彈簧秤讀數就等於摩擦力，兩塊都是 4 N。接觸面性質和正向力相同，摩擦力就相同，和接觸面積無關。',
+    trap:['','面積變大，但每一小塊受到的壓力變小，總摩擦力不變。','壓力變大，但接觸面積變小，總摩擦力不變。']},
+   {id:'acc',set:2,law:2,scene:'acc',name:'用 F＝ma 算木塊',q:'2 kg 的木塊平放，受水平拉力 10 N、摩擦力 4 N。改成側放，各面粗糙程度相同，拉力不變，加速度是多少？',
+    opt:['小於 3 m/s²','等於 3 m/s²','大於 3 m/s²'],ans:1,
+    why:'側放時摩擦力還是 4 N。合力＝10−4＝6 N，加速度＝6÷2＝3 m/s²，和平放時相同。',
+    trap:['側放不會讓摩擦力變大。正向力和接觸面性質都沒有變。','','接觸面積變小，摩擦力不會跟著變小，所以加速度不會變大。']},
+   {id:'stack',set:2,law:1,scene:'stack',name:'疊起來或排成一列',q:'兩塊相同的木塊，一次上下疊放，一次前後相連，都用彈簧秤等速拉動。哪一次的總摩擦力較大？',
+    opt:['上下疊放較大','前後相連較大','一樣大'],ans:2,
+    why:'兩次壓在桌面上的總重量相同，正向力相同，所以總摩擦力相同。接觸面積變成 2 倍也沒有影響。',
+    trap:['疊放時底下那塊壓得較重，但只有一塊接觸桌面，總正向力還是一樣。','接觸面積是 2 倍，但每一塊只承受一半的重量，總摩擦力不變。','']},
+   {id:'ice',set:3,law:3,scene:'ice',name:'冰上推一把',q:'大人在冰上推小孩一把。兩人互推的力大小相等、方向相反，不計摩擦，結果會怎樣？',
+    opt:['兩個力抵消，兩人都不動','兩人都後退，小孩比較快','兩人都後退，而且一樣快'],ans:1,
+    why:'兩個力分別作用在兩個人身上，不能抵消，所以兩人都有加速度。由 F＝ma，力相同時，質量小的小孩加速度較大。',
+    trap:['抵消的條件是兩個力作用在同一個物體上。這裡一個推大人，一個推小孩。','','受力一樣大，但質量不同，由 F＝ma 可知加速度不同。']},
+   {id:'book',set:3,law:3,scene:'book',name:'桌上的書',q:'書靜止放在桌上。哪一組是作用力與反作用力？',
+    opt:['書壓桌面的力，和桌面撐書的力','書受到的重力，和桌面撐書的力','書受到的重力，和書壓桌面的力'],ans:0,
+    why:'作用力與反作用力是「甲推乙、乙推甲」，分別作用在兩個物體上，所以不能互相抵消。',
+    trap:['','這兩個力都作用在書上，是一對平衡力。書的重力，反作用力是書吸引地球的力。','重力是地球拉書，壓力是書推桌子，不是同兩個物體之間的互相作用。']},
+   {id:'crash',set:3,law:3,scene:'crash',name:'卡車撞小車',q:'大卡車和小汽車迎面相撞。碰撞時，哪一方受到的力比較大？',
+    opt:['小汽車受力較大','兩車受力一樣大','大卡車受力較大'],ans:1,
+    why:'兩車互相施力，大小相等、方向相反。小車質量小，所以速度改變大，看起來比較慘。',
+    trap:['你看到的是「速度改變較大」，不是「受力較大」。差別來自質量。','','卡車質量大，但它受到的力和小車受到的力是同一對，一樣大。']},
+   // 注意：這題的選項順序和畫面上的 A、B、C 路徑一致，要改順序請一起改 SCENES.cut
+   {id:'cut',set:4,law:1,scene:'cut',name:'繩子突然斷掉',q:'俯視光滑水平桌面，繩子拉著球等速繞圈。球到圖中位置時繩子斷了，球會沿哪一條路徑前進？',
+    opt:['沿半徑方向往外飛','繼續繞圈','沿切線方向直線前進'],ans:2,
+    why:'繩子斷了，水平方向就沒有力。依第一定律，球保持當時的速度直線前進，方向就是切線。',
+    trap:['球在斷掉的瞬間沒有往外的速度，也沒有往外的力。','繞圈要一直改變方向，需要繩子一直拉。沒有力就不會轉彎。','']},
+   {id:'net',set:4,law:2,scene:'net',name:'等速繞圈的合力',q:'俯視光滑水平桌面，繩子拉著球做等速圓周運動，速率一直不變。球受到的合力是哪一種？',
+    opt:['指向圓心','合力是 0，因為速率不變','沿著運動方向往前'],ans:0,
+    why:'速率不變，但方向一直變，所以有加速度。依第二定律，一定有合力，方向和加速度一樣指向圓心，由繩子的拉力提供。',
+    trap:['','合力是 0 時，球會走直線。會轉彎，就表示合力不是 0。','往前的合力會讓球愈來愈快，但速率沒有變。']},
+   {id:'turn',set:4,law:1,scene:'turn',name:'左轉時滑動的書包',q:'車子等速左轉，座椅很滑，書包往右邊車門滑過去。主要原因是什麼？',
+    opt:['有一個向右的力把書包推過去','書包保持直線前進，是車子往左轉','轉彎時書包的慣性變大'],ans:1,
+    why:'座椅太滑，沒有足夠的力讓書包一起轉彎，書包就照原來的方向直走。碰到車門後，車門向左推它，它才跟著轉。',
+    trap:['從車外看，書包一直走直線。找不到是誰在向右推它。','','慣性大小只看質量，轉彎時質量沒有變。']},
+   {id:'bus',set:5,law:1,scene:'bus',name:'公車緊急煞車',q:'公車緊急煞車，站著的乘客往前傾。主要原因是什麼？',
+    opt:['腳跟著車減速，上半身保持原來的運動','煞車時產生一股向前的力推乘客','煞車時乘客的慣性突然變大'],ans:0,
+    why:'地板的摩擦力讓腳跟著車減速，上半身還保持原來的速度，所以身體往前傾。',
+    trap:['','找找看是誰在推他？找不到施力的物體，就沒有這個力。','慣性大小只看質量。煞車時質量沒有變，慣性也沒有變。']},
+   {id:'train',set:5,law:1,scene:'train',name:'火車上拋球',q:'火車等速直線前進，車廂內沒有風。你站著把球垂直往上拋，球會落在哪裡？',
+    opt:['手的後方','原來的手中','手的前方'],ans:1,
+    why:'球離手時已經有和火車相同的水平速度。水平方向不受力，這個速度就不變。',
+    trap:['球離手後，水平速度沒有消失，不會被火車丟在後面。','','球的水平速度和手一樣快，不會超前。']},
+   {id:'carts',set:5,law:2,scene:'carts',name:'空車與滿車',q:'用相同的力推兩台購物車，推的時間也相同。滿車的質量是空車的 3 倍，不計摩擦，哪一台速度改變較大？',
+    opt:['空車','滿車','一樣大'],ans:0,
+    why:'力相同時，質量愈小，加速度愈大。滿車質量是 3 倍，加速度只有空車的三分之一。',
+    trap:['','質量大代表慣性大，運動狀態比較難改變。','力一樣大，不代表效果一樣大，還要看質量。']}
+  ]
+};
+</script>
+
+<script>
+/* ========== SCENES：每個情境都是時間 t（秒）的函數，畫面寬固定 1200 單位 ========== */
+let c,H=700,FS=26;
+const HOT='#C93A22',BLUE='#0F5F9C',INK='#1D2B36',GO='#1E7048',TAU=Math.PI*2;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PH={ // 純物理，和繪圖分開，方便檢查
+ ship:t=>t<1.5?{x:150+50*t+40*t*t,v:50+80*t,on:true}:{x:315+170*(t-1.5),v:170,on:false},
+ bus:t=>{const b=clamp(t-1.5,0,1.2),v=420-350*b,X=420*Math.min(t,1.5)+420*b-175*b*b,s=t-1.5;
+   const r=s<0?0:s<.7?175*s*s:85.75*(1+3*(s-.7))*Math.exp(-3*(s-.7));return{v,X,lean:r}},
+ train:t=>{const x=40+130*t,s=clamp((t-.8)/2,0,1);return{x,s,h:4*170*s*(1-s)}},
+ cart:(t,m)=>{const a=90/m,p=Math.min(t,2);return{x:150+.5*a*p*p+a*2*Math.max(0,t-2),v:a*p}},
+ box:t=>({x:400+105*t,v:105}),
+ fan:t=>({x:290+260*t-40*t*t,v:260-80*t}),
+ crash:t=>{const k=clamp((t-1.6)/2,0,1),T=.25*k,p=Math.max(0,t-3.6),b=560,
+   f=(u,w)=>{let x=b+u*Math.min(0,t-1.6)+u*T+.5*(w-u)*k*T,v=u+(w-u)*k;if(p){const q=Math.min(p,w/60);x+=w*q-30*q*q;v=w-60*q}return{x,v}};
+   return{A:f(160,96),B:f(-160,160),k,hit:t>=1.6&&t<=3.6}},
+ cut:t=>{const w=1.6,R=200,p=Math.PI/2+w*Math.max(0,2-t);return{p,x:R*Math.cos(p)+w*R*Math.max(0,t-2),y:R*Math.sin(p),free:t>=2}},
+ net:t=>{const p=-.5-1.5*t;return{x:200*Math.cos(p),y:200*Math.sin(p)}},
+ turn:t=>{const v=170,R=290,d=v*t,L0=150,C=38,q=Math.acos(1-C/R), // 車走直線 L0 後左轉；書包側滑 C 後碰到車門
+   car=d<L0?{x:0,y:d,a:0}:(a=>({x:-R*(1-Math.cos(a)),y:L0+R*Math.sin(a),a}))((d-L0)/R);
+   const hit=d>=L0+R*q;let bx=0,by=d;if(hit){const f=R*q-R*Math.sin(q),px=R*(1-Math.cos(q)),r=px*Math.cos(q)+f*Math.sin(q),u=-px*Math.sin(q)+f*Math.cos(q);
+    bx=car.x+r*Math.cos(car.a)-u*Math.sin(car.a);by=car.y+r*Math.sin(car.a)+u*Math.cos(car.a)}
+   return{car,bx,by,hit}},
+ ice:t=>{const p=clamp(t-.6,0,.8),q=Math.max(0,t-1.4),f=v=>({x:v/.8*p*p/2+v*q,v:v/.8*p});return{a:f(-90),b:f(180),push:t>.6&&t<1.4}}
+};
+function R(x,y,w,h,r,f){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill()}
+function P(f,...p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fillStyle=f;c.fill()}
+function O(x,y,r,f,ry){c.beginPath();c.ellipse(x,y,r,ry||r,0,0,TAU);c.fillStyle=f;c.fill()}
+function L(col,w,...p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.strokeStyle=col;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.stroke()}
+function T(s,x,y,o={}){const z=(o.z||1)*FS;c.font=`900 ${z}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;const w=c.measureText(s).width+z*.8;
+ let l=o.al=='l'?x:o.al=='r'?x-w:x-w/2;l=clamp(l,8,1192-w);R(l,y-z*.75,w,z*1.5,z*.4,o.bg||'#FFFCF3EE');c.fillStyle=o.c||INK;c.textAlign='left';c.textBaseline='middle';c.fillText(s,l+z*.4,y+z*.05)}
+function arrow(x,y,dx,dy,col,s,lx=0,ly=0){const n=Math.hypot(dx,dy);if(n<4)return;const u=dx/n,v=dy/n,h=Math.min(30,n*.5),ex=x+dx,ey=y+dy;
+ for(const[k,w]of[['#FFFCF3',22],[col,13]]){L(k,w,x,y,ex-u*h,ey-v*h);const g=k==col?0:6;P(k,ex+u*g*1.6,ey+v*g*1.6,ex-u*(h+g)-v*(20+g),ey-v*(h+g)+u*(20+g),ex-u*(h+g)+v*(20+g),ey-v*(h+g)-u*(20+g))}
+ if(s)T(s,(x+ex)/2+lx,(y+ey)/2+ly,{c:col})}
+function wheel(x,y,r,rot){O(x,y,r,'#26313A');O(x,y,r*.6,'#C9CED0');for(let i=0;i<3;i++){const a=rot+i*TAU/6;L('#7B858B',r*.12,x-Math.cos(a)*r*.5,y-Math.sin(a)*r*.5,x+Math.cos(a)*r*.5,y+Math.sin(a)*r*.5)}O(x,y,r*.16,'#26313A')}
+function grad(a,b,y0,y1){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function land(off=0,G=H-150,road='#6A737A'){c.fillStyle=grad('#8CC5D6','#F3E9CC',0,G);c.fillRect(0,0,1200,G);O(980,G-430,58,'#FFE7A3');
+ for(const[k,h,col,w]of[[.12,170,'#A9CDC3',620],[.3,95,'#7FB09A',460]]){const o=(off*k)%w;c.fillStyle=col;for(let x=-w-o;x<1200+w;x+=w){c.beginPath();c.moveTo(x-40,G);c.bezierCurveTo(x+w*.3,G-h*1.5,x+w*.55,G-h*1.3,x+w+80,G);c.fill()}}
+ c.fillStyle=road;c.fillRect(0,G,1200,H-G);c.fillStyle='#00000022';c.fillRect(0,G,1200,10)}
+function bars(rows){const z=FS,w=z*17,lh=z*1.55;R(20,20,w,rows.length*lh+z*.7,z*.5,'#FFFCF3EE');rows.forEach(([s,v,max,col,signed],i)=>{const y=20+z*1.1+i*lh,x0=20+z*7.4,W=w-z*8;
+ c.font=`700 ${z*.86}px "Noto Sans TC","Microsoft JhengHei",sans-serif`;c.textAlign='left';c.textBaseline='middle';c.fillStyle=INK;c.fillText(s,20+z*.6,y,z*6.6);R(x0,y-z*.35,W,z*.7,4,'#E3DAC3');
+ const f=clamp(v/max,-1,1);if(signed){const m=x0+W/2;R(Math.min(m,m+f*W/2),y-z*.35,Math.abs(f)*W/2,z*.7,3,col);c.fillStyle=INK;c.fillRect(m-1.5,y-z*.5,3,z)}else R(x0,y-z*.35,Math.max(0,f)*W,z*.7,4,col)})}
+function man(x,y,h,o={}){ // x,y 是腳的位置；lean 是上身往右的位移
+ const k=h/200,l=o.lean||0,hipY=y-88*k,sh=y-150*k,hx=x+l*.45,sx=x+l*.8,w=o.walk?Math.sin(o.walk)*26*k:12*k,d=o.dir||1;
+ L(o.pants||'#33475B',21*k,hx,hipY,x+w,y-8*k);L(o.pants2||'#4A6078',21*k,hx,hipY,x-w,y-8*k);
+ for(const q of[w,-w])R(x+q-(d>0?10:22)*k,y-12*k,32*k,13*k,6*k,'#26313A');
+ L(o.shirt||'#E0A526',44*k,hx,hipY-4*k,sx,sh+8*k);
+ O(x+l,y-182*k,25*k,'#F0C6A0');c.beginPath();c.arc(x+l,y-186*k,27*k,Math.PI*(d>0?.85:1),TAU*(d>0?1:1.075));c.fillStyle=o.hair||'#3A2A22';c.fill();
+ O(x+l+d*11*k,y-182*k,3.4*k,INK);L('#A65B42',3*k,x+l+d*10*k,y-170*k,x+l+d*17*k,y-171*k);
+ if(o.hands)for(const[a,b]of o.hands){L(o.sleeve||'#C78C15',15*k,sx,sh+14*k,(sx+a)/2,(sh+14*k+b)/2+6*k);L('#F0C6A0',12*k,(sx+a)/2,(sh+14*k+b)/2+6*k,a,b);O(a,b,9*k,'#F0C6A0')}}
+const trail=(f,t,step,y,col)=>{for(let s=0;s<=t+1e-6;s+=step)O(f(s),y,8,col)};
+
+function table(X,Y){c.fillStyle='#2B5D73';c.fillRect(0,0,1200,H);c.fillStyle='#32687F';for(let i=0;i<10;i++)c.fillRect(i*240,0,120,H);c.setLineDash([4,14]);c.beginPath();c.arc(X,Y,200,0,TAU);c.strokeStyle='#ffffff66';c.lineWidth=4;c.lineCap='round';c.stroke();c.setLineDash([])}
+const peg=(x,y)=>{O(x+4,y+6,18,'#00000035');O(x,y,17,'#C98A1B');O(x-4,y-4,7,'#FFE7A3')};
+const ball=(x,y)=>{O(x+6,y+9,31,'#00000035');O(x,y,30,'#F2A51E');O(x-9,y-10,10,'#FFE7A3')};
+function block(x,y,w,h,d){const a=d*.42,b=d*.3;P('#E0AE72',x,y-h,x+a,y-h-b,x+w+a,y-h-b,x+w,y-h);P('#9A6731',x+w,y-h,x+w+a,y-h-b,x+w+a,y-b,x+w,y);R(x,y-h,w,h,3,'#C98F4F');for(let i=1;i<4;i++)L('#B27A3E',3,x+12,y-h*i/4,x+w-12,y-h*i/4+(i%2?3:-3))}
+function lanes(t,on,mode){c.fillStyle=grad('#EADFC2','#F6F1E3',0,H);c.fillRect(0,0,1200,H);const ys=[H*.52,H*.9];
+ ys.forEach((y,i)=>{P('#C9B68C',0,y,40,y-34,1200,y-34,1200,y);R(0,y,1200,18,0,'#8F7A57');
+  const v=mode=='acc'?0:90,x=(mode=='stack'?90:150)+(on?(mode=='acc'?27*t*t:v*t):0),w=190;let fx=x+w,h=i?100:60,d=i?60:100;
+  O(x+w/2+20,y+1,w*.55,'#00000022',6);
+  if(mode=='stack'){if(i){L('#5B4B33',6,x+w,y-26,x+w+44,y-26);block(x+w+40,y,w,60,100);block(x,y,w,60,100);fx=x+w*2+40}else{block(x,y,w,60,100);block(x,y-60,w,60,100)}h=60}else block(x,y,w,h,d);
+  T(mode=='stack'?(i?'前後相連':'上下疊放'):(i?'側放：接觸面積小':'平放：接觸面積大'),mode=='stack'&&!i?x+w+190:x+w/2+20,mode=='stack'&&!i?y-150:y-h-72);
+  if(mode=='acc'){arrow(fx+34,y-30,150,0,HOT,'拉力 10 N',0,-44);if(on||!i)arrow(x-4,y-22,-60,0,'#7A3E9D','摩擦力 4 N',-30,-44)}
+  else{L('#5B4B33',5,fx,y-28,fx+60,y-28);R(fx+56,y-52,130,48,12,'#175676');R(fx+68,y-44,106,32,6,'#FFFCF3');c.fillStyle=HOT;c.font='900 27px sans-serif';c.textAlign='center';c.fillText(on&&t>.15?(mode=='stack'?'8 N':'4 N'):'? N',fx+121,y-27);L('#33475B',6,fx+186,y-28,fx+206,y-28);c.beginPath();c.arc(fx+220,y-28,14,0,TAU);c.strokeStyle='#33475B';c.lineWidth=6;c.stroke()}
+  if(on)for(let q=0;q<=t+.001;q+=.5)O((mode=='stack'?90:150)+(mode=='acc'?27*q*q:v*q),y+34,7,BLUE)});
+ if(on){if(mode=='acc'){bars([['平放速度',54*t,260,BLUE],['側放速度',54*t,260,BLUE]]);if(t>2)T('a ＝（10 − 4）÷ 2 ＝ 3 m/s²',600,H*.18,{c:GO})}else{bars([['速度',90,110,BLUE]]);if(t>1.2)T('等速：彈簧秤讀數＝摩擦力',600,H*.18,{c:GO})}}}
+
+const SCENES={
+ ship:{dur:5.7,draw(t,on){const s=PH.ship(t),y=H*.52;c.fillStyle=grad('#10233F','#28476B',0,H);c.fillRect(0,0,1200,H);
+  for(let i=0;i<110;i++)O((i*379)%1200,(i*i*53+i*97)%H,i%9?1.8:3.6,i%4?'#C9DCEB':'#FFE7A3');
+  O(1080,H+60,240,'#C77B4B');O(1040,H+20,190,'#DB9562');c.save();c.translate(170,H*.86);O(0,0,34,'#8AA7B8');O(-9,-8,24,'#A9C2CF');c.restore();
+  if(on)trail(q=>PH.ship(q).x-95,t,.5,y+95,'#8FD3FF');
+  c.save();c.translate(s.x,y);if(s.on){const f=on?Math.sin(t*50)*14:0;P('#FF9B3D',-88,-26,-160-f,0,-88,26);P('#FFE08A',-88,-14,-125-f,0,-88,14)}
+  P('#A92D18',-70,-34,-112,-78,-28,-40);P('#8A2413',-70,34,-112,78,-28,40);
+  c.beginPath();c.moveTo(-90,-36);c.bezierCurveTo(0,-62,70,-40,112,0);c.bezierCurveTo(70,40,0,62,-90,36);c.closePath();c.fillStyle='#F2EDE0';c.fill();
+  c.beginPath();c.moveTo(-90,8);c.quadraticCurveTo(30,30,112,0);c.bezierCurveTo(70,40,0,62,-90,36);c.fillStyle='#CFC8B4';c.fill();
+  P(HOT,72,-28,112,0,72,28);O(24,-6,21,'#26313A');O(24,-6,15,'#8FD3FF');O(19,-11,5,'#fff');R(-98,-28,14,56,4,'#5B6770');c.restore();
+  if(on){bars([['速度',s.v,190,BLUE]]);T(s.on?'引擎推進中：愈來愈快':'引擎關閉：合力是 0，速度不變',600,y-150,{c:s.on?HOT:GO})}}},
+ bus:{dur:5,draw(t,on){const s=on=='hero'?{v:420,X:260*t,lean:0}:PH.bus(t),G=H-120,x=130,w=940,top=G-430;land(s.X,G);
+  for(let i=-1;i<8;i++)R(i*200-(s.X%200),G+58,100,10,3,'#F3E9CC');
+  O(600,G+20,490,'#00000030',14);R(x,top,w,400,46,'#1F7A8C');R(x,G-90,w,60,14,'#155E6D');R(x+22,top+34,w-44,268,24,'#EAF4F2');
+  for(let i=0;i<4;i++){R(x+44+i*216,top+54,196,130,14,'#B9DDE5');P('#D5ECF0',x+60+i*216,top+184,x+120+i*216,top+54,x+160+i*216,top+54,x+100+i*216,top+184)}
+  L('#C98A1B',9,x+40,top+46,x+w-40,top+46);R(x+22,G-128,w-44,14,0,'#94A5A6');
+  for(const sx of[210,330]){R(sx,G-212,84,20,8,'#D28A2E');R(sx-6,G-282,20,90,8,'#D28A2E');R(sx+34,G-192,12,66,2,'#7B858B')}
+  R(1010,G-240,18,115,6,'#D28A2E');R(1064,top+60,12,150,5,'#FFE7A3');
+  const px=640,fy=G-130,hx=px+36,hy=top+104;L('#C98A1B',5,hx,top+46,hx,hy-14);c.beginPath();c.arc(hx,hy,15,0,TAU);c.lineWidth=6;c.strokeStyle='#F7F3E8';c.stroke();
+  man(px,fy,212,{lean:s.lean,shirt:'#D9553B',sleeve:'#B8402A',hands:[[hx,hy+12]]});
+  for(const q of[320,870])wheel(q,G-22,48,s.X/48);
+  if(on===true){bars([['公車速度',s.v,440,'#1F7A8C'],['上半身速度',Math.max(0,s.v+(PH.bus(t+.01).lean-PH.bus(t-.01).lean)/.02),440,HOT]]);
+   if(t>1.5&&t<2.7)arrow(870,G+48,-190,0,HOT,'地面摩擦力讓車減速',0,42);
+   if(t>1.5)T('上半身：保持原來的速度',px+230,fy-150,{c:HOT})}}},
+ train:{dur:4.4,draw(t,on){const s=PH.train(t),G=H-130;land(0,G,'#9A8A6E');for(let i=0;i<20;i++)R(i*64,G+12,38,16,3,'#6E5B43');R(0,G+2,1200,10,0,'#5B6770');
+  const x=s.x,w=520,b=G-52,top=b-330;R(x,top,w,330,24,'#B8452F');R(x+18,top+24,w-36,246,14,'#F4EBD3');R(x-6,top-14,w+12,26,13,'#7E2B1C');
+  R(x+34,top+44,96,110,10,'#A9D3DD');R(x+w-130,top+44,96,110,10,'#A9D3DD');R(x,b-40,w,14,0,'#FFE7A3');for(const q of[90,170,350,430])wheel(x+q,G-26,27,x/27);
+  const hx=x+290,hy=b-160;man(x+240,b-60,176,{hands:[[hx,hy+12]],shirt:'#2B7A78',sleeve:'#1F5D5B'});
+  if(on){c.setLineDash([4,12]);L('#0F5F9C88',4,hx,hy-190,hx,hy);c.setLineDash([]);for(let q=.8;q<=Math.min(t,2.8)+.001;q+=.1){const z=PH.train(q);O(z.x+290,hy-8-z.h*.9,5,'#0F5F9C99')}}
+  O(hx,hy-8-s.h*.9,16,'#F2A51E');O(hx-5,hy-13-s.h*.9,5,'#FFE7A3');
+  if(on){bars([['火車水平速度',130,160,'#B8452F'],['球的水平速度',130,160,'#F2A51E']]);if(t>2.8)T('球落回手中',hx,top-50,{c:GO})}}},
+ carts:{dur:5,draw(t,on){const G=H-60;c.fillStyle='#F1E4C4';c.fillRect(0,0,1200,H);for(let i=0;i<7;i++){R(i*180+14,H*.2,150,H*.13,8,['#D98F4E','#7FB09A','#D9B44A'][i%3]);R(i*180,H*.33,180,12,0,'#A9835A')}
+  [[1,G-230,'空車'],[3,G,'滿車（質量 3 倍）']].forEach(([m,y,n])=>{const s=PH.cart(t,m),x=s.x;R(0,y,1200,m==1?30:80,0,'#B9A27C');R(0,y,1200,7,0,'#8F7A57');
+   if(on)trail(q=>PH.cart(q,m).x,t,.5,y+18,BLUE);
+   if(m==3)for(const[a,b,w,h,f]of[[36,-150,54,48,'#D9553B'],[92,-160,50,58,'#2B7A78'],[44,-108,96,44,'#D9A53A']])R(x+a,y+b,w,h,5,f);
+   P('#E7ECEC99',x+12,y-138,x+172,y-124,x+154,y-54,x+36,y-54);for(let i=0;i<=5;i++)L('#5B6770',4,x+12+i*32,y-138+i*2.8,x+36+i*23.6,y-54);for(let i=0;i<3;i++)L('#5B6770',4,x+12+i*9,y-138+i*32,x+172-i*7,y-124+i*28);
+   L('#5B6770',7,x-14,y-152,x+12,y-138,x+42,y-32,x+158,y-32);wheel(x+48,y-15,15,x/15);wheel(x+150,y-15,15,x/15);
+   if(!on||t<2.05)arrow(x-128,y-95,112,0,HOT,m==1?'相同的力':'相同的力',0,-46);T(n,x+92,y-190,{z:.95});});
+  if(on)bars([['空車速度',PH.cart(t,1).v,200,BLUE],['滿車速度',PH.cart(t,3).v,200,BLUE]])}},
+ box:{dur:5,draw(t,on){const G=H-150,s=PH.box(t),x=s.x;land(0,G,'#B9A27C');if(on)trail(q=>PH.box(q).x+85,t,.5,G+28,BLUE);
+  O(x+85,G+4,100,'#00000030',9);R(x,G-170,170,170,8,'#C98F4F');R(x+120,G-170,50,170,8,'#B27A3E');for(const k of[-170,-24])R(x,G+k,170,24,5,'#9A6731');L('#9A6731',18,x+14,G-140,x+156,G-32);
+  man(x-104,G,215,{lean:34,walk:on?t*5+.6:.9,hands:[[x-2,G-128],[x-2,G-104]],shirt:'#2B7A78',sleeve:'#1F5D5B'});
+  if(on){arrow(x+176,G-105,150,0,HOT,'推力',0,-46);arrow(x+84,G-12,-150,0,'#7A3E9D','摩擦力',-20,64);bars([['箱子速度',105,130,BLUE],['合力',0,1,HOT]])}}},
+ fan:{dur:6.4,draw(t,on){const G=H-150,s=PH.fan(t),x=s.x;c.fillStyle=grad('#E9DDBD','#F6F1E3',0,G);c.fillRect(0,0,1200,G);for(let i=0;i<13;i++)L('#D9CFB6',3,i*100,G,i*100,G-(i%5?22:46));c.fillStyle='#8AA7A5';c.fillRect(0,G,1200,H-G);c.fillStyle='#5F7F7D';c.fillRect(0,G,1200,12);
+  if(on)for(let q=0;q<=t+.001;q+=.4)O(PH.fan(q).x,G+(q<3.25?40:72),8,q<3.25?BLUE:'#7A3E9D');
+  O(x,G+3,110,'#00000030',8);R(x-105,G-74,190,44,12,'#D9553B');R(x-105,G-48,190,18,8,'#A92D18');R(x-86,G-124,84,52,10,'#F2EDE0');R(x-76,G-114,64,26,6,'#8FB9C5');wheel(x-64,G-22,22,x/22);wheel(x+48,G-22,22,x/22);
+  R(x+34,G-150,14,80,4,'#33475B');const a=on?Math.abs(Math.sin(t*22)):.9;O(x+58,G-150,8,'#F2A51E',48*a+4);O(x+58,G-150,9,'#33475B');
+  for(let i=0;i<3;i++){const d=on?(t*200+i*50)%110:i*32+10;L('#6BA3B599',5,x+84+d,G-180+i*28,x+112+d,G-180+i*28)}
+  const v=on?s.v:260;arrow(x-116,G-98,-130,0,HOT,'合力',0,-46);if(Math.abs(v)>12)arrow(x-10-Math.sign(v)*0,G-222,v*.62,0,BLUE,'速度',0,-44);
+  if(on){bars([['小車速度',s.v,270,BLUE,1],['合力',-.6,1,HOT,1]]);if(Math.abs(t-3.25)<.3)T('停一瞬間，合力還在',x,G-345,{c:HOT})}}},
+ crash:{dur:6.6,draw(t,on){const G=H-150,s=PH.crash(t),a=s.A.x,b=s.B.x;land(0,G);for(let i=0;i<7;i++)R(i*190+20,G+70,100,10,3,'#F3E9CC');
+  const d=clamp(s.k,0,1)*16;O(a-145,G+4,150,'#00000030',9);R(a-290,G-190,196,158,10,'#E8E1CE');R(a-290,G-70,196,38,6,'#C9C0A6');for(let i=1;i<5;i++)L('#D2C9B0',4,a-290+i*39,G-180,a-290+i*39,G-76);
+  P('#175676',a-90,G-32,a-90,G-150,a-34,G-150,a-2,G-88,a,G-32);P('#A9D3DD',a-70,G-138,a-40,G-138,a-16,G-90,a-70,G-90);R(a-300,G-42,300,16,5,'#33475B');R(a-14,G-62,12,16,4,'#FFE7A3');for(const q of[-248,-196,-48])wheel(a+q,G-26,27,a/27);
+  O(b+92,G+4,100,'#00000030',8);c.beginPath();c.moveTo(b+d,G-22);c.lineTo(b+d,G-58);c.quadraticCurveTo(b+22+d,G-74,b+50,G-76);c.quadraticCurveTo(b+76,G-118,b+112,G-118);c.quadraticCurveTo(b+150,G-116,b+166,G-76);c.quadraticCurveTo(b+190,G-70,b+190,G-22);c.closePath();c.fillStyle='#F2A51E';c.fill();
+  P('#CDE7EC',b+62,G-76,b+84,G-106,b+106,G-108,b+106,G-76);P('#CDE7EC',b+114,G-76,b+114,G-108,b+136,G-104,b+152,G-76);R(b+2+d,G-34,188-d,12,4,'#C97F0E');wheel(b+46,G-22,22,b/22);wheel(b+148,G-22,22,b/22);
+  if(on){bars([['卡車速度',s.A.v,170,'#175676',1],['小車速度',s.B.v,170,'#D98A0B',1]]);
+   if(s.hit||t>3.6){const y=G-250;arrow(a-20,y,-170,0,HOT,'小車推卡車',-60,-46);arrow(b+20,y,170,0,HOT,'卡車推小車',60,-46);T(s.hit?'碰撞瞬間（慢動作）：兩個力一樣大':'剛才碰撞時的力：一樣大',600,y-112,{c:HOT})}}
+  else{arrow(a-250,G-222,110,0,BLUE);arrow(b+150,G-150,-110,0,BLUE)}}},
+ ice:{dur:3.7,draw(t,on){const G=H-150,s=PH.ice(t),ax=470+s.a.x,bx=640+s.b.x;land(0,G,'#CFE6EC');c.fillStyle='#E8F5F7';c.fillRect(0,G,1200,24);for(let i=0;i<6;i++)L('#A9CDD8',4,i*220+30,G+60+i%2*40,i*220+150,G+54+i%2*40);
+  const k=clamp((t-.6)/.8,0,1),r=t>1.4?1:0,A=[ax+84+k*20,G-140],B=[bx-62,G-122];
+  man(ax,G,236,{hands:[r?[ax+90,G-140]:[bx-26,G-120]],shirt:'#175676',sleeve:'#0F3F58',lean:-8*r});man(bx,G,156,{dir:-1,hands:[r?[bx-56,G-104]:[bx-34,G-94]],shirt:'#D9553B',sleeve:'#B8402A',hair:'#5A3A22',lean:12*r});
+  T('大人 60 kg',ax,G+92);T('小孩 30 kg',bx,G+92);
+  if(on){if(t>.55){const y=G-290,f=s.push;arrow(ax-10,y,-140,0,HOT,'小孩推大人',-40,-46);arrow(bx+10,y,140,0,HOT,'大人推小孩',40,-46);if(!f&&t>1.4)T('剛才互推的力：一樣大',(ax+bx)/2,y+60,{c:HOT})}
+   bars([['大人速度',s.a.v,200,'#175676',1],['小孩速度',s.b.v,200,'#D9553B',1]])}}},
+ slide:{dur:5,draw(t,on){lanes(t,on,'slide')}}, stack:{dur:4,draw(t,on){lanes(t,on,'stack')}}, acc:{dur:4.4,draw(t,on){lanes(t,on,'acc')}},
+ cut:{dur:4,draw(t,on){const s=PH.cut(on?t:2),X=430,Y=H*.47,free=on&&s.free;table(X,Y);
+  if(on){for(let q=0;q<=t+.001;q+=.2){const z=PH.cut(q);O(X+z.x,Y+z.y,7,'#8FD3FF')}}
+  else{c.setLineDash([14,12]);L('#FFE7A3',6,X,Y+230,X,H-50);L('#FFE7A3',6,X+36,Y+200,X+470,Y+200);c.beginPath();c.arc(X,Y,200,Math.PI/2-.18,-.5,true);c.stroke();c.setLineDash([]);T('A',X,H-38,{z:1.3});T('C',X+500,Y+200,{z:1.3});T('B',X+176,Y-116,{z:1.3})}
+  if(!free)L('#F2EDE0',6,X,Y,X+s.x,Y+s.y);else L('#F2EDE0',6,X,Y,X+34,Y+50,X+10,Y+96);peg(X,Y);ball(X+s.x,Y+s.y);
+  if(on){bars([['球的速率',320,380,BLUE]]);if(free){arrow(X+s.x+36,Y+s.y,100,0,BLUE,'',0,0);T('沒有力，沿切線直線前進',X+330,Y+s.y+76,{c:GO})}else T('繩子拉著，一直轉彎',X+430,Y-60,{c:HOT})}}},
+ net:{dur:6,draw(t,on){const s=PH.net(t),X=560,Y=H*.52,u=s.x/200,v=s.y/200;table(X,Y);L('#F2EDE0',6,X,Y,X+s.x,Y+s.y);peg(X,Y);
+  if(on){arrow(X+s.x-u*34,Y+s.y-v*34,-u*115,-v*115,'#E5533B');arrow(X+s.x+v*34,Y+s.y-u*34,v*120,-u*120,'#2C86C9');T('合力（繩子拉力）',X+s.x*.55-v*95,Y+s.y*.55+u*70,{c:HOT,z:.9});T('速度',X+s.x+v*110+u*52,Y+s.y-u*110+v*44,{c:BLUE,z:.9});bars([['速率',300,380,BLUE],['合力大小',.75,1,HOT]])}
+  ball(X+s.x,Y+s.y)}},
+ turn:{dur:4.1,draw(t,on){const s=PH.turn(t),X=690,Y=H-140;c.fillStyle='#8DB58F';c.fillRect(0,0,1200,H);const arc=(R,w,col)=>{c.beginPath();c.moveTo(X-290+R,H+20);c.lineTo(X-290+R,Y-150);c.arc(X-290,Y-150,R,0,-Math.PI/2,true);c.lineTo(-20,Y-150-R);c.lineWidth=w;c.lineCap='butt';c.strokeStyle=col;c.stroke()};
+  arc(290,240,'#F3E9CC');arc(290,224,'#6A737A');for(const[x,y]of[[90,.9],[230,.78],[1010,.3],[1100,.62],[960,.85]]){O(x+8,H*y+10,46,'#00000025');O(x,H*y,46,'#4F8A66');O(x-12,H*y-12,24,'#6BA57E')}
+  c.save();c.translate(X+s.car.x,Y-s.car.y);c.rotate(-s.car.a);R(-70,-108,148,226,40,'#00000030');for(const[x,y]of[[-76,-76],[60,-76],[-76,56],[60,56]])R(x,y,16,40,5,'#26313A');R(-70,-115,140,230,40,'#D9553B');R(-58,-58,116,146,20,'#F4EBD3');P('#A9D3DD',-54,-52,54,-52,44,-22,-44,-22);R(-50,20,100,52,12,'#C9A56B');for(const x of[-46,6])R(x,-14,40,28,8,'#C9A56B');R(-60,-116,26,10,4,'#FFE7A3');R(34,-116,26,10,4,'#FFE7A3');c.restore();
+  if(on){for(let q=0;q<=t+.001;q+=.25){const z=PH.turn(q);O(X+z.bx,Y+40-z.by,6,BLUE)}}
+  c.save();c.translate(X+s.bx,Y+40-s.by);c.rotate(s.hit?-s.car.a:0);R(-18,-18,36,36,9,'#175676');R(-11,2,22,12,4,'#8FB9C5');c.restore();
+  if(on)T(s.hit?'車門向左推，書包才跟著轉':s.car.a>0?'書包還在直走，車子已經左轉':'一起直線前進',860,H-46,{c:s.hit?HOT:BLUE})}},
+ book:{dur:6,draw(t,on){const G=H-120,y=G-190;c.fillStyle='#E9DDBD';c.fillRect(0,0,1200,H);c.fillStyle='#F6F1E3';for(let i=0;i<7;i++)c.fillRect(i*190,0,95,G);
+  c.beginPath();c.ellipse(600,G+640,1250,700,0,0,TAU);c.fillStyle='#7FB09A';c.fill();T('地球',110,H-34,{z:.9});
+  R(330,y+26,30,210,4,'#8A5A30');R(840,y+26,30,210,4,'#8A5A30');R(270,y,660,34,8,'#B27A3E');R(270,y+22,660,12,6,'#8A5A30');T('桌子',330,y+76,{z:.9});
+  R(470,y-66,260,66,8,HOT);R(480,y-54,252,42,3,'#FBF6E6');for(let i=0;i<4;i++)L('#D9CFB6',2,484,y-46+i*9,728,y-46+i*9);R(466,y-70,266,14,7,'#A92D18');R(466,y-14,266,14,7,'#A92D18');T('書',428,y-40,{z:.9});
+  if(on){const p=t<3?1:.45;c.globalAlpha=t<3?1:1;arrow(560,y-4,0,-150,BLUE,'桌面撐書',-120,-40);arrow(560,y+8,0,150,BLUE,'書壓桌面',-120,20);
+   T('一對：書 ⇄ 桌子',300,y-190,{c:BLUE});
+   if(t>3){arrow(660,y-34,0,150,'#7A3E9D','地球拉書（重力）',190,46);arrow(760,G+70,0,-150,'#7A3E9D','書拉地球',130,40);T('另一對：書 ⇄ 地球',900,y-190,{c:'#7A3E9D'})}}}}
+};
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+<script src="qrcode.js"></script><script src="config.js"></script>
+<script>
+/* ========== ENGINE：流程、計分、聲音 ========== */
+let S;
+const $=i=>document.getElementById(i),KEY='newton-predict-v2',ABC='ABC';
+const fresh=()=>({cfg:structuredClone(CONFIG.DEFAULT),phase:'SETUP',list:[],i:0,rec:{},adj:[],mute:false,bgm:false});
+S=fresh();let old=null,an={t:0,play:false,slow:false},left=0,tick=0,confirmReset=false;
+const Q=()=>S.list.length?CONFIG.QUESTIONS.find(q=>q.id==S.list[S.i]):null;
+const rec=(id=S.list[S.i])=>S.rec[id]??={v:Array(S.cfg.teams).fill(null),s:Array(S.cfg.teams).fill(false),b:0,k:0,done:false};
+const gain=(r,q,n)=>{if(!r?.done||r.v[n]==null)return 0;const ok=r.v[n]==q.ans,z=CONFIG.SCORE;return ok?(r.s[n]?z.sureRight:z.right):(r.s[n]?z.sureWrong:0)};
+// 連線時由搶到的組說明，單機時依序輪流
+const sp=i=>{const r=S.rec[S.list[i]];return r?.sp!=null?r.sp:S.net?-1:turn(i)};
+const turn=i=>i%S.cfg.teams, seat=(i,k=0)=>(S.cfg.start-1+Math.floor(i/S.cfg.teams)+k)%S.cfg.size+1;
+// 分數一律由作答紀錄重算，所以改答案、重看、跳題都不會重複加分
+const score=n=>S.list.reduce((a,id,i)=>{const r=S.rec[id],q=CONFIG.QUESTIONS.find(x=>x.id==id);return a+gain(r,q,n)+(r?.done&&sp(i)==n?r.b:0)},S.adj[n]||0);
+const streak=n=>{let k=0;for(const id of S.list){const r=S.rec[id];if(!r?.done||r.v[n]==null)continue;k=r.v[n]==CONFIG.QUESTIONS.find(x=>x.id==id).ans?k+1:0}return k};
+const pick=()=>S.cfg.sets.flatMap(l=>CONFIG.QUESTIONS.filter(q=>q.set==l).slice(0,S.cfg.per)).map(q=>q.id);
+function save(){try{S.phase=='SETUP'||localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),1800)}
+
+let ac,bgT;
+function tone(f,at=0,d=.5,v=.12,type='sine'){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter(),t=ac.currentTime+at;l.type='lowpass';l.frequency.value=1600;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(l).connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}
+function wake(){try{ac??=new(window.AudioContext||webkitAudioContext)();ac.state=='suspended'&&ac.resume()}catch{}}
+const sfx=n=>{if(S.mute)return;try{({ok:()=>{tone(659);tone(988,.16,.8)},no:()=>tone(247,0,.6,.1,'triangle'),tap:()=>tone(520,0,.12,.05),bell:()=>{tone(784,0,.9);tone(784,.45,.9)}})[n]()}catch{}};
+function bgm(){clearInterval(bgT);if(!S.bgm)return;let i=0;const m=[262,330,392,330,294,349,440,349];const f=()=>{if(document.hidden)return;tone(m[i%8],0,1.6,.025,'triangle');i%4||tone(m[i%8]/2,0,3,.03);i++};f();bgT=setInterval(f,900)}
+let voices=[];try{const f=()=>voices=speechSynthesis.getVoices();f();speechSynthesis.onvoiceschanged=f}catch{}
+function speak(){const q=Q();try{speechSynthesis.cancel();const v=voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/Taiwan|Mei-Jia|Hanhan/i.test(v.name))||voices.find(v=>/^zh/i.test(v.lang));if(!v)return toast('這台裝置沒有中文語音');const u=new SpeechSynthesisUtterance(q.q+q.opt.map((o,i)=>`。${ABC[i]}，${o}`).join(''));u.voice=v;u.lang=v.lang;u.rate=.95;speechSynthesis.speak(u)}catch{toast('這台裝置不能朗讀')}}
+const hush=()=>{try{speechSynthesis.cancel()}catch{}};
+
+function stopTimer(){clearInterval(tick);tick=0}
+function startTimer(){stopTimer();const end=Date.now()+left*1000;tick=setInterval(()=>{const n=Math.max(0,Math.ceil((end-Date.now())/1000));if(n!=left){left=n;const o=$('sec');if(o)o.textContent=n}if(!n){stopTimer();sfx('bell');toast('時間到，準備舉牌');render()}},200)}
+function enter(p){stopTimer();hush();S.phase=p;an.t=0;an.play=p=='REVEAL';if(p=='PREDICT')left=S.cfg.secs;if(p!='REVEAL')S.buzz=false;if(p!='VOTE')S.open=false;save();render();$('body').scrollTop=0;NET.push?.()}
+
+const ACT={
+ async start(){if(S.net){S.net.cls=$('cls')?.value.trim()||'';await NET.fresh()}S.list=pick();S.i=0;S.rec={};S.adj=Array(S.cfg.teams).fill(0);old=null;enter('PREDICT')},
+ async resume(){S=old;old=null;const o=S.open,b=S.buzz;enter(S.phase);S.open=o;S.buzz=b;bgm();if(S.net){NET.ready?await NET.resume():S.net=null;render()}},
+ timer(){tick?stopTimer():(left||(left=S.cfg.secs),startTimer());render()},
+ say:speak, vote(){S.open=true;enter('VOTE')},
+ lock(){S.open=!S.open;save();render();NET.push()}, manual(d){const r=rec();r.m??={};r.m[+d]=!r.m[+d];render()},
+ net(){NET.open()}, netOff(){NET.close()}, free(d){NET.free(+d);toast(`已釋出第 ${d} 組`)}, csv(){NET.csv()},
+ buzz(){S.buzz=!S.buzz;save();render();NET.push()}, nextTeam(){NET.take((rec().qk??0)+1)}, rota(){const r=rec();r.sp=turn(S.i);r.b=0;S.buzz=false;save();render();NET.push();NET.log()},
+ v(d){const[n,o]=d.split(',').map(Number),r=rec();r.v[n]=r.v[n]===o?null:o;sfx('tap');save();render()},
+ sure(d){const r=rec();r.s[+d]=!r.s[+d];sfx('tap');save();render()},
+ async reveal(){if(S.net&&S.open){S.open=false;await NET.push()}const r=rec();r.done=true;enter('REVEAL');S.net&&NET.log()},
+ back(){if(S.phase=='REVEAL'){rec().done=false;enter('VOTE')}else enter('PREDICT')},
+ bonus(d){const r=rec();r.b=r.b==+d?0:+d;r.b&&sfx('ok');save();render();if(S.net){NET.push();NET.log()}},
+ seat(){rec().k++;save();render();if(S.net){NET.push();NET.log()}},
+ next(){if(S.i<S.list.length-1){S.i++;const r=S.rec[S.list[S.i]];enter(r?.done?'REVEAL':'PREDICT')}else enter('END')},
+ replay(){an.t=0;an.play=true}, slow(){an.slow=!an.slow;render()},
+ set(d){const[k,v]=d.split(','),b={teams:[2,6],size:[2,8],start:[1,S.cfg.size],secs:[15,120],per:[1,3]}[k];S.cfg[k]=clamp(S.cfg[k]+ +v,...b);S.cfg.start=Math.min(S.cfg.start,S.cfg.size);render();NET.push?.()},
+ law(d){const l=S.cfg.sets,n=+d;S.cfg.sets=l.includes(n)?l.filter(x=>x!=n):[...l,n].sort();render()},
+ adj(d){const[n,v]=d.split(',').map(Number);S.adj[n]+=v;save();render();menu();NET.push?.()},
+ jump(d){S.i=+d;$('menu').close();enter(S.rec[S.list[S.i]]?.done?'REVEAL':'PREDICT')},
+ mute(){S.mute=!S.mute;save();menu()}, bgm(){S.bgm=!S.bgm;save();bgm();menu()},
+ full(){(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>toast('這個畫面不能全螢幕，請按 F11'));$('menu').close()},
+ end(){$('menu').close();enter('END')},
+ reset(){if(!confirmReset){confirmReset=true;return menu()}const k=S;S=fresh();S.cfg=k.cfg;S.mute=k.mute;S.bgm=k.bgm;S.net=k.net;old=null;try{localStorage.removeItem(KEY)}catch{}$('menu').close();enter('SETUP')},
+ close(){$('menu').close()},
+ copy(){const h=['題號','主題','定律','題目','正解'];for(let n=1;n<=S.cfg.teams;n++)h.push(`第${n}組答案`,`第${n}組有把握`);h.push('說理組別','說理座號','說理加分');
+  const rows=S.list.map((id,i)=>{const q=CONFIG.QUESTIONS.find(x=>x.id==id),r=S.rec[id];if(!r?.done)return null;return[i+1,CONFIG.SETS[q.set].name,CONFIG.LAWS[q.law],q.name,ABC[q.ans],...r.v.flatMap((v,n)=>[v==null?'':ABC[v],r.s[n]?1:0]),sp(i)+1||'',sp(i)<0?'':seat(i,r.k),r.b].join('\t')}).filter(Boolean);
+  navigator.clipboard.writeText([h.join('\t'),...rows].join('\n')).then(()=>toast('已複製，可直接貼到試算表'),()=>toast('瀏覽器不允許複製'))}
+};
+/* 畫面會因別組的動作而重畫，按到一半的按鈕可能被換掉，瀏覽器就不送出 click。這裡補送一次，避免點了沒反應 */
+let tapKey='',tapSeen=0,tapDone=['',0];const keyOf=e=>{const b=e?.closest?.('[data-a]');return b&&!b.disabled?b.dataset.a+'|'+b.dataset.d:''};
+document.addEventListener('pointerdown',e=>{tapKey=keyOf(e.target)});document.addEventListener('pointercancel',()=>{tapKey=''});
+document.addEventListener('pointerup',e=>{const k=tapKey,t=performance.now();tapKey='';const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-a]');if(!k||keyOf(b)!==k)return;setTimeout(()=>{if(tapSeen>=t)return;tapDone=[k,performance.now()];wake();const[a,d]=k.split('|');ACT[a](d)},80)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const k=keyOf(b);tapSeen=performance.now();if(tapDone[0]===k&&tapSeen-tapDone[1]<500){tapDone=['',0];return}wake();ACT[b.dataset.a](b.dataset.d)});
+$('menuBtn').onclick=()=>{confirmReset=false;menu();$('menu').showModal()};
+const B=(a,s,d='',x='')=>`<button data-a="${a}" data-d="${d}" ${x}>${s}</button>`, on=v=>`aria-pressed="${!!v}"`;
+
+function menu(){const play=S.list.length>0;$('menu').innerHTML=`<h2>選單</h2>
+ <section><div class="row">${B('mute',S.mute?'音效：關':'音效：開')}${B('bgm',S.bgm?'背景音樂：開':'背景音樂：關')}${B('full','全螢幕')}${NET.ready?B('csv','下載雲端紀錄（CSV）'):''}</div></section>
+ ${S.net?`<section><b>平板連線　房號 ${S.net.pin}</b><p>平板換機或選錯組時，釋出那一組就能重新加入。</p><div class="row">${Array.from({length:S.cfg.teams},(_,n)=>B('free',`釋出第 ${n+1} 組`,n+1,NET.teams?.[n+1]?'':'disabled')).join('')}</div><p>中途加入：打開 ${NET.url()}</p></section>`:''}
+ ${play?`<section><b>手動調整分數</b>${S.adj.map((_,n)=>`<div class="set">第 ${n+1} 組<div>${B('adj','−1',n+',-1')}<output>${score(n)}</output>${B('adj','+1',n+',1')}</div></div>`).join('')}</section>
+ <section><b>跳到某一題</b><div class="jump">${S.list.map((id,i)=>B('jump',`${i+1}. ${CONFIG.QUESTIONS.find(q=>q.id==id).name}`,i,on(i==S.i))).join('')}</div></section>
+ <section><div class="row">${B('end','直接看總結')}${B('reset',confirmReset?'確定清除全部分數？再按一次':'重新開始')}</div></section>`:''}${B('close','關閉選單')}`}
+
+function render(){
+ const q=Q(),p=S.phase,r=q&&p!='SETUP'?rec():null,N=S.cfg.teams,setup=p=='SETUP';
+ $('prog').innerHTML=setup?'':Object.keys(CONFIG.SETS).filter(l=>S.list.some(id=>CONFIG.QUESTIONS.find(x=>x.id==id).set==l)).map(l=>`<span>${CONFIG.SETS[l].name}${S.list.map((id,i)=>CONFIG.QUESTIONS.find(x=>x.id==id).set==l?`<i class="${i==S.i&&p!='END'?'n':S.rec[id]?.done?'d':''}"></i>`:'').join('')}</span>`).join('');
+ lobby(setup&&S.net);
+ if(p=='END')return end();
+ $('endBox')?.remove();document.querySelector('main').hidden=false;document.querySelector('main').style.display='';
+ $('ctl').innerHTML=p=='REVEAL'?B('replay','再看一次')+B('slow','慢動作','',on(an.slow)):'';
+ $('teams').style.setProperty('--n',N);
+ $('teams').innerHTML=setup?'':Array.from({length:N},(_,n)=>{const g=p=='REVEAL'?gain(r,q,n)+(sp(S.i)==n?r.b:0):0,k=streak(n);
+  return`<div class="team ${sp(S.i)==n?'turn':''}"><div class="h"><span>第 ${n+1} 組</span><b>${score(n)}</b></div>${p=='VOTE'&&S.net&&!r.m?.[n]?`<small>${r.v[n]!=null?'<span class="up">已送出</span>':NET.pres[n+1]?'思考中':'<span class="dn">平板未連線</span>'}</small>${B('manual','老師代填',n,'class="sure"')}`:p=='VOTE'?`<div class="abc">${[0,1,2].map(o=>B('v',ABC[o],n+','+o,on(r.v[n]===o)+` aria-label="第 ${n+1} 組選 ${ABC[o]}"`)).join('')}</div>${B('sure','有把握',n,on(r.s[n])+' class="sure"')}`:
+  p=='REVEAL'?`<small>${r.v[n]==null?'未作答':'選 '+ABC[r.v[n]]+(r.s[n]?'，有把握':'')} <span class="${g<0?'dn':'up'}">${g>0?'+'+g:g||''}</span></small>`:`<small>${k>1?`連對 ${k} 題`:!S.net&&turn(S.i)==n?`${seat(S.i,r.k)} 號說理`:S.net&&!NET.pres[n+1]?'<span class="dn">平板未連線</span>':'討論中'}</small>`}</div>`}).join('');
+ if(setup&&document.activeElement?.id=='cls')return; // 正在輸入班級時不重畫，避免中斷注音
+ if(setup){const cls=$('cls')?.value??S.net?.cls??'';$('right').className=p;const f=(k,s,u,st=1)=>`<div class="set">${s}<div>${B('set','−',k+',-'+st,`aria-label="${s}減少"`)}<output>${S.cfg[k]}${u}</output>${B('set','+',k+','+st,`aria-label="${s}增加"`)}</div></div>`,n=pick().length;
+  $('body').innerHTML=`<h2>先預測，再看實驗</h2><ol><li>小組討論，決定 A、B 或 C。</li><li>各組同時舉牌，老師點入答案。</li><li>看動畫揭曉，再由輪到的座號說理由。</li></ol>
+   ${f('teams','組數','')}${f('size','每組人數','')}${f('start','從幾號開始說理','')}${f('secs','討論秒數','',15)}${f('per','每個主題幾題','')}
+   <div class="row">${Object.keys(CONFIG.SETS).map(l=>B('law',CONFIG.SETS[l].name,l,on(S.cfg.sets.includes(+l)))).join('')}</div><p>共 ${n} 題，估計 ${n*CONFIG.MIN_PER_Q} 分鐘。答對 +${CONFIG.SCORE.right}；標「有把握」答對 +${CONFIG.SCORE.sureRight}，答錯 ${CONFIG.SCORE.sureWrong}。</p>`;
+  if(S.net)$('body').innerHTML=`<h2>平板掃描加入</h2><p>大屏左側有 QR Code。各組加入後，按「開始」。沒有平板的組，作答時由老師代填。</p>${f('teams','組數','')}${f('size','每組人數','')}${f('secs','討論秒數','',15)}${f('per','每個主題幾題','')}<div class="row">${Object.keys(CONFIG.SETS).map(l=>B('law',CONFIG.SETS[l].name,l,on(S.cfg.sets.includes(+l)))).join('')}</div><p>共 ${n} 題，估計 ${n*CONFIG.MIN_PER_Q} 分鐘。</p><label>班級（寫入紀錄用，可不填）<input id="cls" maxlength="20" autocomplete="off"></label>`,$('cls').value=cls;
+  $('foot').innerHTML=(S.net?B('netOff','關閉房間，改用單機','','class="lite"'):NET.ready?B('net',NET.busy?'正在開房…':'開啟平板連線','',NET.busy?'disabled':''):`<small>單機模式（${NET.why}）</small>`)+(old?B('resume',`接續上次（第 ${old.i+1} 題）`):'')+B('start','開始','',`class="go" ${n?'':'disabled'}`);return}
+ $('right').className=p;
+ const head=`<span class="law">${CONFIG.SETS[q.set].name}・第 ${S.i+1} 題，共 ${S.list.length} 題</span><h2>${q.q}</h2>`;
+ const opts=q.opt.map((o,i)=>{const who=r.v.map((v,n)=>v===i?n+1:0).filter(Boolean);return`<div class="opt ${p=='REVEAL'?(i==q.ans?'yes':'no'):''}"><b>${ABC[i]}</b><div>${o}${p=='REVEAL'?`<em>${i==q.ans?'正確答案。':''}${who.length?'第 '+who.join('、')+' 組':'沒有組選'}</em>`:''}</div></div>`}).join('');
+ if(p=='PREDICT'){$('body').innerHTML=head+opts+`<div class="time"><output id="sec">${left}</output>${B('timer',tick?'暫停':'開始討論')}${B('say','唸題目','',S.mute?'disabled':'')}</div>`;$('foot').innerHTML=B('vote',S.net?'開放平板作答':'各組舉牌','','class="go"')}
+ if(p=='VOTE'){const m=r.v.map((v,n)=>v==null?n+1:0).filter(Boolean);$('body').innerHTML=head+opts+`<p>${m.length?`${S.net?S.open?'各組正在用平板作答。還沒送出：':'作答已鎖定。沒有答案：':'請各組同時舉牌，再點左下方輸入。還沒輸入：'}第 ${m.join('、')} 組。`:'全部輸入完成，可以揭曉。'}</p>`;
+  $('foot').innerHTML=B('reveal','看實驗結果','',`class="go" ${m.length?'disabled':''}`)+`<div class="row">${S.net?B('lock',S.open?'鎖定作答':'重新開放作答','','class="lite"'):''}${B('back','回到討論','','class="lite"')}${m.length?B('reveal','有組缺答，直接揭曉','','class="lite"'):''}</div>`}
+ if(p=='REVEAL'){const cnt=[0,1,2].map(i=>i==q.ans?-1:r.v.filter(v=>v===i).length),mx=Math.max(...cnt),show=[0,1,2].filter(i=>i!=q.ans&&mx>0&&cnt[i]==mx).slice(0,1),myth=CONFIG.SETS[q.set].myth;
+  $('body').innerHTML=head+opts+`<p class="why">${myth?`<b class="myth">迷思：<s>${myth}</s></b>`:''}<b>${CONFIG.LAWS[q.law]}：</b>${q.why}</p>${show.map(i=>`<p class="trap"><b>選 ${ABC[i]} 的想一想：</b>${q.trap[i]}</p>`).join('')}`;
+  $('foot').innerHTML=`${sp(S.i)<0?`<div class="say"><b>${S.buzz?'等待各組搶答…':'誰來說明理由？'}</b><div>${B('buzz',S.buzz?'停止搶答':'開放搶說明')}${B('rota',`指定第 ${turn(S.i)+1} 組`)}</div></div>`:`<div class="say"><b>請第 ${sp(S.i)+1} 組 ${seat(S.i,r.k)} 號用自己的話說理由</b><div>${B('bonus','說出重點 +1',1,on(r.b==1))}${B('bonus','說得完整 +2',2,on(r.b==2))}${B('seat','換號')+(S.net&&NET.queue().length>1?B('nextTeam','換組'):'')}</div></div>`}`+B('next',S.i<S.list.length-1?'下一題':'看總結','','class="go"')+B('back','輸入錯了，回去改答案','','class="lite"')}
+}
+function lobby(show){let d=$('lobby');if(!show)return d?.remove();if(!d){d=document.createElement('div');d.id='lobby';$('stage').append(d)}
+ const u=NET.url();if(d.dataset.u!=u){d.dataset.u=u;const q=qrcode(0,'M');q.addData(u);q.make();d.innerHTML=`<div id="qr">${q.createSvgTag({cellSize:8,margin:16,scalable:true})}</div><div><p>掃描 QR Code，或打開</p><p id="lu"></p><p>房號</p><p id="lp">${S.net.pin}</p><div id="lt"></div></div>`;$('lu').textContent=u.split('#')[0].replace(/^https?:\/\//,'')}
+ $('lt').innerHTML=Array.from({length:S.cfg.teams},(_,n)=>`<span class="${NET.pres[n+1]?'in':''}">第 ${n+1} 組${NET.pres[n+1]?' 已加入':''}</span>`).join('')}
+function end(){
+ document.querySelector('main').style.display='none';$('endBox')?.remove();
+ const sc=Array.from({length:S.cfg.teams},(_,n)=>score(n)),mx=Math.max(...sc),win=sc.map((s,n)=>s==mx?n+1:0).filter(Boolean),top=Math.max(1,mx);
+ const st=S.list.map(id=>{const q=CONFIG.QUESTIONS.find(x=>x.id==id),r=S.rec[id],a=r?.done?r.v.filter(v=>v!=null):[];return{q,n:a.length,ok:a.filter(v=>v==q.ans).length}}).filter(x=>x.n);
+ const weak=st.filter(x=>x.ok/x.n<=.5),d=document.createElement('div');d.id='endBox';d.style.minHeight=0;
+ d.innerHTML=`<div id="end"><h2>${!st.length?'還沒有作答紀錄':win.length==sc.length?'各組平手':`第 ${win.join('、')} 組領先，${mx} 分`}</h2>${sc.map((s,n)=>`<div class="bar ${s==mx?'win':''}"><span>第 ${n+1} 組</span><i style="width:${Math.max(0,s)/top*100}%"></i><b>${s} 分</b></div>`).join('')}
+ <h2 style="font-size:1.6rem">${!st.length?'':weak.length?'這幾題值得再講一次':'每一題都有超過一半的組答對'}</h2>${weak.map(x=>`<p><b>${x.q.name}</b>（${x.n} 組中 ${x.ok} 組答對）：${x.q.why}</p>`).join('')}
+ <div class="row">${B('copy','複製作答紀錄')}${B('jump','回到最後一題',S.i)}${B('reset',confirmReset?'確定清除？再按一次':'再玩一次')}</div></div>`;
+ $('app').append(d);d.querySelector('[data-a=reset]').onclick=ev=>{if(!confirmReset){ev.stopPropagation();confirmReset=true;ev.target.textContent='確定清除？再按一次'}};
+}
+/* 動畫迴圈 */
+const cv=$('cv'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let last=0,heroT=0,chimed=false;
+function paint(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const d=Math.min(devicePixelRatio||1,2),W=Math.round(w*d),K=Math.round(h*d);if(cv.width!=W||cv.height!=K){cv.width=W;cv.height=K}
+ c=cv.getContext('2d');const k=W/1200;H=K/k;FS=26*clamp(700/w,1,1.55);const f=clamp(H/640,.5,1);c.setTransform(k,0,0,k,0,0);
+ // 畫面太扁時整體縮小置中，背景往兩側延伸
+ const q=Q(),setup=S.phase=='SETUP',sc=SCENES[setup?'bus':q.scene],go=setup?'hero':S.phase=='REVEAL',t=setup?(calm?0:heroT):an.t;
+ if(f<1){H=640;c.setTransform(k,0,0,k*f,0,0)}
+ sc.draw(setup?t:Math.min(t,sc.dur),go)}
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;heroT+=dt;
+ if(S.phase!='END'){if(an.play){const D=SCENES[Q().scene].dur;if(an.t==0)chimed=false;an.t+=dt*(an.slow?.35:1);if(an.t>=D){an.t=D;an.play=false;if(!chimed){chimed=true;const r=rec();sfx(r.v.some(v=>v===Q().ans)?'ok':'no')}}}paint()}
+ requestAnimationFrame(loop)}
+</script>
+<script src="online.js"></script>
+<script>
+function boot(d){if(d?.cfg){S=d;if(S.phase=='PREDICT')left=S.cfg.secs}else try{const o=JSON.parse(localStorage.getItem(KEY));if(o?.list?.length&&o.list.every(id=>CONFIG.QUESTIONS.some(q=>q.id==id))&&o.phase!='END')old=o}catch{}
+ render();requestAnimationFrame(loop)}
+boot();
+</script>
+</body></html>

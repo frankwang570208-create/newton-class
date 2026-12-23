@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牛頓預測賽 小組平板</title>
+<style>
+:root{color-scheme:light;--paper:#F6F1E3;--card:#FFFCF3;--ink:#1D2B36;--soft:#55616A;--line:#D9CFB6;--main:#175676;--hot:#C93A22;--ok:#1E7048;--okbg:#DDEEDD}
+*{box-sizing:border-box;min-width:0}html{font-size:clamp(16px,2.1vmin,24px)}html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:500 1.1rem/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+header{background:var(--main);color:#fff;padding:.5rem 1rem;display:flex;gap:1rem;align-items:center;min-height:3.2rem;font-weight:900}header b{font-size:1.4rem}#net{margin-left:auto;font-size:.95rem}#net.off{background:var(--hot);border-radius:.5rem;padding:.2rem .7rem}
+main{overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:.8rem;max-width:62rem;width:100%;margin:auto;max-height:100%}
+h1,p{margin:0}h1{font-size:1.5rem;line-height:1.4}.big{font-size:2rem;font-weight:900;text-align:center;line-height:1.35}.mid{text-align:center;color:var(--soft)}
+button,input{font:inherit;color:inherit;border:3px solid var(--line);background:var(--card);border-radius:.9rem;min-height:3.4rem;padding:.5rem 1rem}
+button{font-weight:900;cursor:pointer}button:disabled{opacity:.45}button:focus-visible{outline:4px solid var(--hot)}
+input{font-size:2.2rem;text-align:center;letter-spacing:.3em;width:100%;user-select:text;-webkit-user-select:text}
+.go{background:var(--hot);border-color:var(--hot);color:#fff;font-size:1.5rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}.grid button{min-height:7rem;font-size:1.5rem}.grid small{display:block;font-size:.95rem;color:var(--soft)}
+.o{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:1rem;align-items:center;text-align:left;font-size:1.35rem;min-height:5rem;width:100%}
+.o i{font-style:normal;background:var(--main);color:#fff;border-radius:.7rem;height:3.4rem;display:grid;place-items:center;font-size:1.9rem}
+.o[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}.o[aria-pressed=true] i{background:#fff;color:var(--main)}
+.o.yes{background:var(--okbg);border-color:var(--ok);color:var(--ink);opacity:1}.o.yes i{background:var(--ok);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.two button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#fff}
+.buzz{min-height:min(42vh,18rem);font-size:3rem;border-radius:2rem}
+</style></head><body><header><b id="who">牛頓預測賽</b><span id="score"></span><span id="net">連線中</span></header><main id="m"></main>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>{
+const $=i=>document.getElementById(i),m=$('m'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),KEY='newton-tablet';
+const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}};
+let db,uid,pin='',team=0,room,offs=[],meta=null,teams={},pres={},st=null,mine={},buzzed={},on=false,msg='',ask=0,bg=[],loaded=false,entering=false;
+const NOW=()=>firebase.database.ServerValue.TIMESTAMP;
+const say=t=>{msg=t;draw()};
+function html(h){if(h!==html.last){html.last=h;m.innerHTML=h}}
+function draw(){
+ $('net').textContent=on?'已連線':'連線中斷，正在重連';$('net').className=on?'':'off';
+ $('who').textContent=team?`第 ${team} 組`:'牛頓預測賽';$('score').textContent=team&&st?.score?`${st.score[team-1]??0} 分`:'';
+ const note=msg?`<p class="big" style="color:var(--hot);font-size:1.3rem">${esc(msg)}</p>`:'';
+ if(!uid)return html(note||'<p class="big">正在連線…</p>');
+ if(!meta){if(!$('pin')||msg!==draw.m){draw.m=msg;html.last='';html(`<h1>輸入大屏上的房號</h1><input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="六位數房號" value="${esc(pin)}"><button class="go" data-a="enter">進入</button>${note}`)}return}
+ if(!team)return html(`<h1>你們是第幾組？</h1><div class="grid">${Array.from({length:meta.n},(_,i)=>{const n=i+1,b=teams[n],o=pres[n];return`<button data-a="team" data-d="${n}" ${b&&o&&b.uid!==uid?'disabled':''}>第 ${n} 組<small>${b?(o?'已有平板':'平板離線'):'可以加入'}</small></button>`}).join('')}</div>${ask?`<p class="big">第 ${ask} 組原本的平板離線了，要由這台接手嗎？</p><button class="go" data-a="take">由這台接手第 ${ask} 組</button>`:''}${note}`);
+ const s=st||{phase:'LOBBY'},a=mine[s.round],p=s.phase;
+ if(p=='LOBBY')return html(`<p class="big">加入成功，請看大屏</p><p class="mid">老師按開始後，這裡會出現題目。</p><button data-a="leave">選錯組了，重新選</button>`);
+ if(p=='END'){const sc=s.score||[],me=sc[team-1]||0;return html(`<p class="big">第 ${team} 組得到 ${me} 分<br>目前第 ${sc.filter(x=>x>me).length+1} 名</p><p class="mid">請看大屏的總結。</p>`)}
+ const head=`<h1>第 ${s.i+1} 題　${esc(s.q)}</h1>`,opts=(k)=>(s.opt||[]).map((o,i)=>`<button class="o ${p=='REVEAL'&&i===s.ans?'yes':''}" data-a="ans" data-d="${i}" aria-pressed="${p=='REVEAL'?s.pick?.[team-1]===i:a?.v===i}" ${k?'':'disabled'}><i>${'ABC'[i]}</i><span>${esc(o)}</span></button>`).join('');
+ if(p=='PREDICT')return html(head+opts(false)+'<p class="big">先討論，等老師開放作答</p>'+note);
+ if(p=='VOTE'){const sure=a?a.s:null;return html(head+opts(s.open)+(s.open?`<div class="two">${[['有把握',1],['不太確定',0]].map(([t,v])=>`<button data-a="sure" data-d="${v}" ${a?'':'disabled'} aria-pressed="${a?+a.s===v:false}">${t}</button>`).join('')}</div><p class="mid">${a?`已送出 ${'ABC'[a.v]}。老師鎖定前都可以更改。`:'點一個選項就會送出。'}</p>`:`<p class="big">${a?`已鎖定，你們選 ${'ABC'[a.v]}`:'作答已鎖定'}</p>`)+note)}
+ if(p=='REVEAL'){const g=s.gain?.[team-1]||0,v=s.pick?.[team-1];
+  if(s.buzz)return html(buzzed[s.round]?'<p class="big">已搶答，請看大屏</p>':`<p class="big">想說明理由嗎？</p><button class="go buzz" data-a="buzz">我們來說明</button>${note}`);
+  return html(head+opts(false)+`<p class="big" style="color:var(${v===s.ans?'--ok':'--ink'})">${v===s.ans?'答對了':v>=0?'和正解不同，看看動畫找原因':'這題沒有作答'}${g?`（${g>0?'+':''}${g} 分）`:''}</p>`+(s.sp!=null?`<p class="big">${s.sp===team-1?`請 ${s.seat} 號說明理由`:`由第 ${s.sp+1} 組說明，請仔細聽`}</p>`:''))}
+}
+const stop=()=>{offs.forEach(f=>f());offs=[]};
+const hear=(ref,f,e)=>{ref.on('value',s=>{f(s.val());draw()},e||(()=>{}));offs.push(()=>ref.off())};
+async function enter(p){if(entering)return;p=String(p).replace(/\D/g,'');pin=p;if(p.length!==6)return say('房號是六位數字');entering=true;
+ try{const v=(await db.ref(`rooms/${p}/meta`).get()).val();if(!v){pin='';entering=false;meta=null;return say('找不到這個房號，請再看一次大屏')}
+  meta=v;room=db.ref('rooms/'+p);msg='';stop();teams=(await room.child('teams').get()).val()||{};
+  const k=store.get();if(k.pin===p&&k.team&&teams[k.team]?.uid===uid)await claim(k.team,true);
+  hear(room.child('meta'),v=>{if(!v){stop();meta=null;team=0;st=null;pin='';msg='老師已關閉房間'}else meta=v});
+  hear(room.child('teams'),v=>{teams=v||{};if(team&&teams[team]?.uid!==uid){dropMine();team=0;msg='這一組已改用另一台平板，或由老師釋出'}});
+  hear(room.child('presence'),v=>pres=v||{});
+  hear(room.child('state'),v=>{st=v;if(v?.phase!=draw.p){draw.p=v?.phase;msg=''}watch()});
+ }catch(e){say('無法進入：'+(e.code||e.message))}entering=false;draw()}
+function dropMine(){bg.forEach(f=>f());bg=[];watch.r='';mine={};buzzed={}}
+function watch(){const r=st?.round;if(!team||!r||r==='-'||watch.r===r)return;bg.forEach(f=>f());watch.r=r;const A=room.child(`answers/${r}/${team}`),B=room.child(`buzz/${r}/${team}`);
+ A.on('value',s=>{mine[r]=s.val();draw()},()=>{});B.on('value',s=>{buzzed[r]=s.val();draw()},()=>{});bg=[()=>A.off(),()=>B.off()]}
+async function here(){if(!team||!on)return;const P=room.child('presence/'+team);try{await P.onDisconnect().remove();await P.set(uid)}catch{}}
+async function claim(n,back){try{if(!back)await room.child('teams/'+n).set({uid,at:NOW()});dropMine();team=n;ask=0;msg='';store.set({pin,team:n});await here();watch();draw()}catch{ask=0;say('這一組剛剛被別台平板選走了')}}
+async function send(v,s){const r=st.round,c=(mine[r]?.c??-1)+1;try{await room.child(`answers/${r}/${team}`).set({v,s,t:NOW(),c});if(msg){msg='';draw()}}catch{say('沒有送出，老師可能已經鎖定')}}
+const ACT={enter(){enter($('pin').value)},team(d){const n=+d;teams[n]&&teams[n].uid!==uid?(ask=n,draw()):claim(n)},take(){claim(ask)},
+ async leave(){const n=team;team=0;dropMine();store.set({pin});try{await room.child('presence/'+n).onDisconnect().cancel();await room.child('presence/'+n).remove();await room.child('teams/'+n).remove()}catch{}draw()},
+ ans(d){send(+d,mine[st.round]?.s??false)},sure(d){const a=mine[st.round];a&&send(a.v,!!+d)},
+ buzz(){room.child(`buzz/${st.round}/${team}`).set(NOW()).catch(()=>say('搶答已經結束'))}};
+/* 畫面會因別組的動作而重畫，按到一半的按鈕可能被換掉，瀏覽器就不送出 click。這裡補送一次，避免點了沒反應 */
+let tapKey='',tapSeen=0,tapDone=['',0];const keyOf=e=>{const b=e?.closest?.('[data-a]');return b&&!b.disabled?b.dataset.a+'|'+b.dataset.d:''};
+document.addEventListener('pointerdown',e=>{tapKey=keyOf(e.target)});document.addEventListener('pointercancel',()=>{tapKey=''});
+document.addEventListener('pointerup',e=>{const k=tapKey,t=performance.now();tapKey='';const b=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-a]');if(!k||keyOf(b)!==k)return;setTimeout(()=>{if(tapSeen>=t)return;tapDone=[k,performance.now()];const[a,d]=k.split('|');ACT[a](d)},80)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const k=keyOf(b);tapSeen=performance.now();if(tapDone[0]===k&&tapSeen-tapDone[1]<500){tapDone=['',0];return}ACT[b.dataset.a](b.dataset.d)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pin')ACT.enter()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(/^\d{6}$/.test(h)&&h!==pin){team=0;dropMine();enter(h)}});
+document.addEventListener('visibilitychange',()=>{if(!db)return;if(!document.hidden)db.goOnline()});
+(async()=>{try{
+ if(!window.FB_CONFIG?.databaseURL)throw Error('還沒填 config.js');if(!window.firebase)throw Error('連不到 Firebase，請檢查網路');
+ if(/Line\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent))msg='請改用 Safari 或 Chrome 開啟，LINE 內建瀏覽器可能會斷線';
+ firebase.initializeApp(FB_CONFIG);const auth=firebase.auth();db=firebase.database();if(window.FB_EMU){auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});db.useEmulator('127.0.0.1',9000)}
+ await new Promise(r=>{const f=auth.onAuthStateChanged(u=>{f();r()})});if(!auth.currentUser)await auth.signInAnonymously();uid=auth.currentUser.uid;
+ db.ref('.info/connected').on('value',s=>{on=!!s.val();draw();if(on)here()});
+ const h=location.hash.slice(1),k=store.get();draw();if(/^\d{6}$/.test(h))enter(h);else if(k.pin)enter(k.pin)
+}catch(e){say(e.code==='auth/operation-not-allowed'||e.code==='auth/admin-restricted-operation'?'Firebase 還沒啟用匿名登入':'無法連線：'+(e.message||e.code))}})()
+}</script></body></html>
